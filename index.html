@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#701b30"><meta name="robots" content="noindex"><title>Formulir Pemesanan • Undangan Pernikahan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f3ee;color:#35282b;font:15px/1.55 system-ui,sans-serif;--wine:#791f35;--line:#e6dcd6}
+header{position:relative;overflow:hidden;background:radial-gradient(ellipse at top,#8c3045,#641528 70%,#501123);text-align:center;color:#fff6eb;padding:36px 10px 82px}
+.flower{position:absolute;height:110%;width:36%;left:-3%;bottom:0;color:#ebc794;opacity:.64;pointer-events:none}
+.right{left:auto;right:-3%;transform:scaleX(-1)}
+h1,h2,h3{font:normal 36px/1.16 Georgia,serif;margin:0;color:#59192a}
+h1{color:inherit;font-size:clamp(28px,8.3vw,60px);letter-spacing:-.04em;position:relative}
+small{display:block;font-size:11px;letter-spacing:.2em;font-weight:650;text-transform:uppercase;color:var(--wine)}
+header small{margin:9px auto;color:#f2d6ab;letter-spacing:.29em}
+main{width:min(760px,94%);margin:-48px auto 44px;position:relative;background:#fffefa;border-radius:22px;box-shadow:0 12px 45px #45241f10}
+nav{display:flex;padding:27px 24px 22px;border-bottom:1px solid var(--line)}
+.step{flex:1;text-align:center;position:relative;font-size:13px;color:#806f6d}
+.step:before{content:'';position:absolute;top:17px;left:-50%;width:100%;height:1px;background:var(--line)}
+.step:first-child:before{display:none}
+.step b{display:grid;place-items:center;font-weight:500;background:#fffefa;border:1px solid var(--line);border-radius:50%;width:35px;height:35px;margin:0 auto 6px;position:relative;z-index:1;box-shadow:0 0 0 6px #fffefa}
+.on{color:var(--wine);font-weight:650}.on b{background:var(--wine);color:white;border-color:var(--wine)}
+form{padding:34px 46px}h2{margin:5px 0 7px}h3{font-size:25px;margin:27px 0 14px}
+p{color:#786869;margin:0 0 22px;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.full,details{grid-column:1/-1}label,summary{font-size:14px;font-weight:550}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{display:block;width:100%;min-width:0;min-height:49px;padding:12px 14px;border:1px solid #dfd5d0;border-radius:10px;background:white;margin-top:7px;font-weight:400}
+input::-webkit-date-and-time-value{text-align:left}textarea{resize:vertical;min-height:95px}::placeholder{color:#988d8a}
+:focus-visible{outline:2px solid #a95566;outline-offset:2px}
+em{font-style:normal;color:#952f45}i{font-size:12px;color:#82716f;font-style:normal;font-weight:400}
+footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
+button{border:0;background:transparent;cursor:pointer;color:var(--wine);padding:10px 0;font-weight:550;font-size:14px;min-height:44px}
+.primary{background:var(--wine);color:white;border-radius:12px;padding:14px 26px;font-size:15px}.primary:hover{background:#581128}button:disabled{opacity:.55}
+.check{display:flex;align-items:flex-start;gap:10px;padding:12px 0;cursor:pointer}
+[type=checkbox]{width:20px;min-width:20px;min-height:20px;height:20px;accent-color:var(--wine);margin:1px 0}
+.group{border-top:1px solid var(--line);padding:6px 0}.group .grid{margin:6px 0 18px}
+[hidden]{display:none!important}.edit{float:right}dl{font-size:14px;overflow-wrap:anywhere}dt{color:#816967;font-size:13px}dd{margin:0 0 9px;white-space:pre-line}
+#err{color:#96203c;margin-top:14px}
+@media(max-width:620px){
+header{padding:26px 0 69px}.flower{width:42%;opacity:.62;left:-13%;bottom:21%}.right{left:auto;right:-13%}header small{font-size:9px}
+main{margin-top:-35px;border-radius:17px}nav{padding:20px 4px 16px}.step{font-size:11px}.step b{width:30px;height:30px;font-size:13px}.step:before{top:15px}
+form{padding:24px 19px}.grid{grid-template-columns:minmax(0,1fr);gap:16px}h2{font-size:30px}footer{margin-top:21px;padding-top:16px}.primary{padding:14px 17px}footer i{max-width:110px}
+}
+</style></head><body>
+<header>
+<svg width="54" height="39" viewBox="0 0 54 39" fill="none" stroke="#f2d6ab" stroke-width="1.5"><circle cx="19" cy="23" r="14"/><circle cx="35" cy="23" r="14"/><path d="M19 9l-6-6 3-2h6l3 2zM13 3h12M35 3V0M40 5l3-3M30 5l-3-3"/></svg>
+<small>Formulir Pemesanan</small><h1>Undangan <span style="font-style:italic">Pernikahan</span></h1>
+</header>
+<main><nav aria-label="Tahapan"></nav><form novalidate>
+<article></article><div id="err" role="alert"></div>
+<footer><button type="button" id="back">← &nbsp; Kembali</button><i>* Wajib diisi</i><button class="primary" id="next">Lanjut &nbsp; →</button></footer>
+</form></main>
+<script>
+const $=s=>document.querySelector(s),form=$('form'),area=$('article'),err=$('#err')
+function botanical(){
+ let ink='<path d="M-10 297Q89 76 357 31M75 175Q110 58 76 -12M128 128Q252 101 349 142M189 91Q213 41 202 -10"/>'
+ for(let [x,y,a,k] of [[69,180,-92,1],[99,144,-62,.7],[152,115,7,1],[193,88,-72,.7],[256,56,-46,.7],[274,51,14,.9],[260,121,40,.65],[85,54,-160,.65],[325,38,-34,.65],[48,216,-8,.9]]){
+ ink+='<g transform="translate('+x+' '+y+') rotate('+a+') scale('+k+')"><path d="M0 0Q43 -44 104 -16Q77 16 0 0Q56 -15 104 -16"/>';for(let i=1;i<12;i++)ink+='<path stroke-width=".55" d="M'+i*7+' '+(-i*1.6)+'q10 -11 22 -13m-22 13q12 5 19 4"/>';ink+='</g>'
+ }
+ for(let [x,y,r] of [[106,145,1],[238,66,.59],[42,37,.66],[210,204,.5]]){
+ ink+='<g transform="translate('+x+' '+y+') scale('+r+')">'
+ for(let j=0;j<16;j++)ink+='<g transform="rotate('+j*137.5+') scale('+(1-j*.051)+')"><path fill="#701b30" d="M0 0C-36 -14 -65 -70 -33 -75Q-22 -94 -4 -82Q29 -96 35 -65Q60 -30 0 0Z"/><path stroke-width=".65" d="M0 0Q-32 -39 -23 -67M0 0Q-14 -32 -9 -54M0 0Q12 -28 17 -65M0 0Q35 -37 28 -60"/></g>'
+ ink+='</g>'}
+ for(let side of ['','right'])$('header').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" class="flower '+side+'" viewBox="0 0 425 270" fill="none" stroke="currentColor">'+ink+'</svg>')
+}
+botanical()
+const steps=['Pesanan','Mempelai','Acara','Detail','Tinjau'],titles=['Informasi pesanan','Data mempelai','Jadwal & lokasi','Detail undangan','Periksa pesanan'],
+tips=['Isi kontak yang bisa kami hubungi untuk membahas desain undangan.','Tulis nama beserta gelar dan keterangan Alm./Almh. sesuai yang ingin dicetak.','Masukkan satu acara per sesi. Pastikan pin lokasi sudah tepat.','Pilih bagian yang ingin ditampilkan. Bagian lainnya bisa dilewati.','Periksa ejaan, jadwal, lokasi, dan detail hadiah sebelum mengirim.']
+let step=0,count=1,busy=false,id=crypto.randomUUID(),pages=[]
+const field=(name,label,placeholder='',type='text',required=true,wide=false)=>'<label class="'+(wide?'full':'')+'">'+label+(required?' <em>*</em>':' <i>(opsional)</i>')+(Array.isArray(type)?'<select name="'+name+'">'+type.map(t=>'<option>'+t+'</option>').join('')+'</select>':(type==='area'?'<textarea':'<input type="'+type+'"')+' name="'+name+'" placeholder="'+placeholder+'" maxlength="'+(type==='area'?3000:300)+'" '+(required?'required':'')+'>'+(type==='area'?'</textarea>':''))+'</label>'
+const grid=(...args)=>'<div class="grid">'+args.join('')+'</div>'
+const note=(n,l,p='',req=false)=>field(n,l,p,'area',req,true)
+const choice=(n,l,items)=>field(n,l,'',items)
+const check=(n,l)=>'<label class="check"><input type="checkbox" name="'+n+'">'+l+'</label>'
+const group=(n,l,...fields)=>'<section class="group">'+check(n,l)+'<fieldset hidden disabled style="border:0;margin:0;padding:0;min-width:0">'+grid(...fields)+'</fieldset></section>'
+function eventBlock(i){
+ let f=(n,...a)=>field(n+i,...a)
+ return '<section><h3>Acara '+i+'</h3>'+grid(f('event','Nama acara','Akad nikah, resepsi, …'),f('date','Tanggal','','date'),f('start','Mulai','','time'),f('end','Selesai','','time'),choice('zone'+i,'Zona waktu',['WIB','WITA','WIT']),f('guests','Untuk siapa?','Semua tamu / keluarga'),f('venue','Nama tempat dan ruangan','Gedung, lantai, aula','text',true,true),note('address'+i,'Alamat lengkap','Jalan, kecamatan, kota',true),f('map','Tautan Google Maps','https://maps.app.goo.gl/…','url',true,true))+'</section>'
+}
+pages.push(grid(field('customer','Nama pemesan','Nama lengkap','text',true,true),field('phone','Nomor WhatsApp','0812 3456 7890','tel'),field('deadline','Tanggal undangan siap','','date'),field('theme','Tema atau referensi desain','Misalnya, Maroon Classic','text',true,true),choice('language','Bahasa undangan',['Indonesia','Inggris','Indonesia & Inggris']),choice('style','Gaya bahasa',['Formal','Hangat','Santai'])))
+pages.push(grid(choice('order','Urutan nama di sampul',['Wanita & Pria','Pria & Wanita']))+['Wanita','Pria'].map((t,i)=>'<h3>Mempelai '+t+'</h3>'+grid(field('full'+i,'Nama lengkap dan gelar'),field('nick'+i,'Nama panggilan'),field('father'+i,'Nama ayah','', 'text',false),field('mother'+i,'Nama ibu','','text',false),field('child'+i,'Anak ke','Contoh, kedua','text',false),field('ig'+i,'Instagram','@nama','text',false))).join(''))
+pages.push('<div id="events">'+eventBlock(1)+'</div><button type="button" id="add">＋ Tambah acara</button> <button type="button" id="remove" hidden>Hapus acara terakhir</button><div id="timer"></div>')
+pages.push(group('photos','Foto & galeri',field('drive','Folder Google Drive','Beri akses kepada admin','url',true,true),note('files','Nama file sampul, profil, galeri dan penutup','Kosongkan jika admin boleh memilih'))+
+group('story','Cerita cinta',note('storyText','Perjalanan cinta','Waktu dan cerita pertemuan, lamaran, hingga menikah',true))+
+group('custom','Teks khusus & musik',note('quote','Ayat atau kutipan beserta sumber'),note('words','Pembuka, turut mengundang dan penutup'),field('music','Musik','Judul, penyanyi dan link file berizin','text',false,true))+
+group('extra','Dress code, susunan acara & siaran langsung',field('dress','Pakaian dan warna','','text',false,true),note('timeline','Urutan kegiatan dan jam'),field('stream','Link siaran langsung','','url',false,true))+
+group('gift','Amplop digital',field('bank','Bank atau dompet digital'),field('account','Nomor rekening atau dompet'),field('owner','Atas nama'),note('bank2','Rekening kedua','Bank, nomor, atas nama'))+
+group('parcel','Kado fisik',note('delivery','Penerima, nomor HP dan alamat','Hanya isi informasi yang boleh ditampilkan kepada tamu.',true))+
+group('rsvp','Konfirmasi kehadiran (RSVP)',choice('method','Cara konfirmasi',['WhatsApp','Formulir online']),field('contact','Nomor WhatsApp pengelola','','tel'),field('limit','Maksimal orang per undangan','2','number'),field('until','Batas konfirmasi','','date'),choice('per','Konfirmasi',['Sekaligus','Per acara']))+
+group('wishes','Ucapan & doa',choice('visibility','Tampilan ucapan',['Hanya pengantin','Tampilkan di undangan']))+
+'<h3>Pesan WhatsApp</h3>'+grid(field('salutation','Sapaan tamu','Yth. Bapak/Ibu/Saudara/i','text',false),field('sender','Nama pengirim','Nama kedua mempelai','text',false),note('message','Pesan khusus','Kosongkan untuk pesan standar. Gunakan [Nama Tamu] dan [Link Undangan].'),note('notes','Catatan untuk admin','Warna pilihan, akses lokasi, atau permintaan lain')))
+area.innerHTML=pages.map(p=>'<div class="page">'+p+'</div>').join('')+'<div class="page"><div id="review"></div>'+check('consent','Saya sudah memeriksa data dan mengizinkan admin menyimpannya untuk pembuatan undangan. Materi yang dipilih untuk undangan boleh dilihat oleh tamu.')+'</div>'
+area.insertAdjacentHTML('afterbegin','<small></small><h2 tabindex="-1"></h2><p></p>')
+const all=[...document.querySelectorAll('.page')]
+function timer(){
+ let old=form.elements.timer?.value
+ $('#timer').innerHTML=count>1?choice('timer','Acuan hitung mundur',Array.from({length:count},(_,i)=>'Acara '+(i+1))):''
+ if(old&&Number(old.split(' ')[1])<=count)form.elements.timer.value=old
+ $('#remove').hidden=count===1;$('#add').hidden=count>=8
+}
+$('#add').onclick=()=>{$('#events').insertAdjacentHTML('beforeend',eventBlock(++count));timer();form.elements['event'+count].focus()}
+$('#remove').onclick=()=>{if(confirm('Hapus acara terakhir beserta isinya?')){$('#events').lastChild.remove();count--;timer()}}
+form.onchange=e=>{let box=e.target.closest('.group')?.querySelector('fieldset');if(box&&e.target.type==='checkbox')box.hidden=box.disabled=!e.target.checked}
+function payload(){
+ return Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]))
+}
+function review(){
+ let data=payload(),out=$('#review');out.replaceChildren()
+ all.slice(0,4).forEach((page,i)=>{
+ let block=document.createElement('section');block.className='group'
+ block.innerHTML='<button type="button" class="edit">Ubah</button><h3>'+titles[i]+'</h3><dl></dl>'
+ block.querySelector('button').onclick=()=>show(i)
+ for(let el of page.querySelectorAll('[name]')){
+ if(!data[el.name])continue
+ let dt=document.createElement('dt'),dd=document.createElement('dd')
+ let prefix=step===4&&i===1&&/\d$/.test(el.name)?(el.name.endsWith('0')?'Wanita · ':'Pria · '):i===2&&/\d$/.test(el.name)?'Acara '+el.name.slice(-1)+' · ':''
+ dt.textContent=prefix+([...el.parentNode.childNodes].find(x=>x.nodeType===3)?.textContent||'')
+ dd.textContent=el.type==='checkbox'?'Ya':data[el.name];block.lastChild.append(dt,dd)
+ }
+ out.append(block)
+ })
+}
+function show(i,focus=true){
+ step=i;err.textContent=''
+ $('nav').innerHTML=steps.map((s,j)=>'<div class="step '+(j<=i?'on':'')+'" '+(i===j?'aria-current="step"':'')+'><b>'+(j<i?'✓':j+1)+'</b>'+s+'</div>').join('')
+ all.forEach((p,j)=>p.hidden=j!==i)
+ $('article small').textContent='Langkah 0'+(i+1)+' dari 05'
+ $('h2').textContent=titles[i];$('p').textContent=tips[i]
+ $('#back').hidden=i===0;$('footer i').hidden=i!==0
+ $('#next').textContent=['Lanjut  →','Lanjut  →','Lanjut  →','Tinjau pesanan  →','Kirim pesanan  →'][i]
+ if(i===4)review()
+ if(focus){$('h2').focus({preventScroll:true});$('main').scrollIntoView()}
+}
+$('#back').onclick=()=>show(step-1)
+function validate(){
+ for(let el of all[step].querySelectorAll('[name]:enabled')){
+ let val=el.value.trim(),msg=''
+ el.setCustomValidity('')
+ if(el.required&&!val)msg='Mohon isi bagian ini.'
+ else if(el.type==='tel'&&!/^\+?\d{8,15}$/.test(val.replace(/[\s()-]/g,'')))msg='Periksa nomor WhatsApp.'
+ else if(el.type==='url'&&val&&!/^https?:\/\//i.test(val))msg='Gunakan tautan lengkap dengan https://'
+ else if(el.type==='number'&&Number(val)<1)msg='Minimal satu orang.'
+ else if(el.name.startsWith('end')&&val<=form.elements['start'+el.name.slice(-1)].value)msg='Jam selesai harus setelah jam mulai.'
+ else if(el.name==='consent'&&!el.checked)msg='Centang persetujuan sebelum mengirim.'
+ el.setCustomValidity(msg)
+ if(!el.reportValidity()){err.textContent=msg||'Periksa kembali isian yang ditandai.';return false}
+ }
+ return true
+}
+form.oninput=e=>{e.target.setCustomValidity('');err.textContent='';if(step!==4)form.elements.consent.checked=false}
+form.onsubmit=e=>{
+ e.preventDefault();if(busy||!validate())return
+ if(step<4)return show(step+1)
+ if(location.protocol==='file:'){err.textContent='Mode pratinjau lokal. Buka formulir online untuk mengirim pesanan.';return}
+ let data=payload()
+ busy=true;form.inert=true;$('#next').textContent='Mengirim…'
+ function fail(){busy=false;form.inert=false;$('#next').textContent='Kirim ulang';err.textContent='Pesanan belum terkonfirmasi. Periksa koneksi dan coba lagi.'}
+ function done(result){
+ if(result!==id)return fail()
+ $('nav').remove();form.inert=false;form.innerHTML='<h2>Pesanan diterima</h2><p>Terima kasih! Simpan nomor pesanan ini untuk menghubungi admin.</p><strong>'+id.slice(0,8).toUpperCase()+'</strong>';window.scrollTo(0,0)
+ }
+ if(window.google?.script?.run){
+   google.script.run.withFailureHandler(fail).withSuccessHandler(done).simpan(id,data)
+   return
+ }
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),45000)
+ fetch('https://script.google.com/macros/s/AKfycbxMswfMd4IhmYftvwvVIPzhIpyMZN3gE6aoGmv5exz1ZWcpbVXyV9xKJw7jdd3s5Shg/exec',{
+   method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+   headers:{'Content-Type':'text/plain;charset=UTF-8'},
+   body:JSON.stringify({id,data}),signal:controller.signal
+ }).then(response=>response.json()).then(reply=>done(reply.ok && reply.id))
+   .catch(fail).finally(()=>clearTimeout(timeout))
+}
+show(0,false)
+</script></body></html>
