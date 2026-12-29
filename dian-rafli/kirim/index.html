@@ -44,8 +44,22 @@ dialog{margin:auto;width:min(92%,440px);color:inherit}dialog::backdrop{backgroun
 <header><small>KIRIM UNDANGAN</small><h1>Dian &amp; Rafli</h1><small>31 · 12 · 2026</small></header>
 <main>
 <section>
+<form id="login">
+<h2>Daftar tamu bersama</h2>
+<p>Masuk dengan kode yang sama di kedua HP untuk mengelola nama dan status pengiriman.</p>
+<label>Kode akses pasangan<input id="access" type="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Tempel kode privat"></label>
+<button class="primary" style="width:100%">Buka daftar tamu</button>
+<p>Jaga kerahasiaan kode. Kirim hanya tautan undangan kepada tamu.</p>
+</form>
+<div id="connected" hidden><div class="between"><b>Daftar bersama</b><button class="plain" id="logout">Keluar</button></div>
+<div class="row"><button id="refresh">Perbarui</button><small>Otomatis setiap 30 detik</small></div>
+<div id="legacy" hidden><p id="localCount"></p><button id="merge">Gabungkan daftar lama</button></div></div>
+<p role="status" id="status" style="margin:9px 0 0"></p>
+</section>
+<div id="workspace" hidden>
+<section>
 <h2>Tambah tamu</h2>
-<p>Masukkan satu nama atau tempel daftar dari Excel. Satu tamu per baris, nomor WhatsApp boleh dikosongkan.</p>
+<p>Masukkan satu nama atau tempel daftar dari Excel. Satu tamu per baris, maksimal 90 karakter per nama, nomor WhatsApp boleh dikosongkan.</p>
 <form id="add">
 <textarea aria-label="Daftar nama tamu" id="names" required rows="3" placeholder="Budi Santoso&#10;Rina &amp; Suami&#10;Keluarga Pak Agus"></textarea>
 <input id="phone" type="tel" placeholder="WhatsApp untuk satu tamu (opsional)" aria-label="Nomor WhatsApp">
@@ -68,12 +82,12 @@ dialog{margin:auto;width:min(92%,440px);color:inherit}dialog::backdrop{backgroun
 <div class="between" id="pages"><button id="prev">←</button><span id="page"></span><button id="next">→</button></div>
 </section>
 <details><summary>Cadangan &amp; pindah perangkat</summary>
-<p>File berisi nama, nomor, status, dan template pesan. Simpan secara pribadi. Impor akan menggabungkan daftar dan memakai template dari file.</p>
+<p>File berisi nama, nomor, status, dan template pesan. Simpan secara pribadi. Jika nama dan nomor sama, status pada daftar bersama dipertahankan. Impor akan menggabungkan daftar dan memakai template dari file.</p>
 <div class="row"><button id="backup">Unduh cadangan</button><button id="restore">Impor cadangan</button></div><input type="file" accept=".json" id="file" hidden>
 </details>
-<p id="warning" hidden>Penyimpanan browser tidak tersedia. Unduh cadangan sebelum menutup halaman.</p>
-<p style="text-align:center">Daftar tersimpan di browser perangkat ini. Bagikan tautan pribadi dari setiap baris kepada tamu. Nama tamu akan terlihat di tautannya.</p>
-</main>
+<p id="warning" hidden>Penyimpanan lokal tidak tersedia atau daftar lama tidak terbaca.</p>
+<p style="text-align:center">Nama, nomor, dan status tersimpan di Google Sheets. Template pesan tersimpan di perangkat ini. Bagikan tautan pribadi dari setiap baris kepada tamu. Nama tamu akan terlihat di tautannya.</p>
+</div></main>
 <dialog id="edit"><form id="editForm"><h2>Edit tamu</h2>
 <label>Nama<input id="newName" maxlength="90" required></label><label>WhatsApp (opsional)<input id="newPhone" type="tel"></label>
 <p id="editErr"></p><div class="row"><button type="button" id="cancel">Batal</button><button class="primary">Simpan</button></div></form></dialog>
@@ -108,8 +122,68 @@ function validate(obj){
  if(!Array.isArray(obj.guests)||!validTemplate(obj.message))throw Error()
  return {message:obj.message,guests:obj.guests.map(g=>({...parse(g.name,g.phone),sent:g.sent===true}))}
 }
-try{const stored=localStorage.getItem(key);if(stored)data=validate(JSON.parse(stored))}catch{$('warning').hidden=false}
-function save(){try{localStorage.setItem(key,JSON.stringify(data));$('warning').hidden=true}catch{$('warning').hidden=false}}
+const api='https://script.google.com/macros/s/AKfycbzXt5uIWVvHRQoixsEZJdKFCmTh9nU9pAaEacINmHHnv5fDrwwjknMXreN_TeE2JtvE/exec'
+let legacy=[],secret='',busy=false,epoch=0
+try{
+ const old=localStorage.getItem(key)
+ if(old){let prev=validate(JSON.parse(old));legacy=prev.guests;data.message=prev.message}
+ data.message=localStorage.getItem(key+'.template')||data.message
+ secret=sessionStorage.getItem(key+'.session')||''
+}catch{$('warning').hidden=false}
+function save(){try{localStorage.setItem(key+'.template',data.message)}catch{$('warning').hidden=false}}
+function showStatus(msg,err=false){
+ $('status').textContent=msg;$('status').style.color=err?'#971735':'#225d48'
+}
+function legacyCount(){
+ const known=new Set(data.guests.map(id))
+ const missing=legacy.filter(g=>!known.has(id(g)))
+ $('legacy').hidden=!missing.length
+ $('localCount').textContent=missing.length+' tamu dari daftar lama di HP ini belum ada di daftar bersama.'
+ return missing
+}
+async function sync(op='read',payload={},auto=false){
+ if(busy){
+   if(!auto)toast('Sedang menyinkronkan. Coba lagi sebentar.')
+   return null
+ }
+ busy=true
+ const token=++epoch,writing=op!=='read'
+ $('login').inert=true;$('refresh').disabled=true;$('merge').disabled=true
+ if(writing){$('workspace').inert=true;$('editForm').inert=true;$('logout').disabled=true}
+ if(auto)showStatus('Memeriksa perubahan…')
+ else showStatus(writing?'Menyimpan ke Google Sheets…':'Memuat daftar…')
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),35000)
+ try{
+ const res=await fetch(api,{method:'POST',body:JSON.stringify({key:secret,op,...payload}),credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal})
+ const out=await res.json()
+ if(token!==epoch)return null
+ if(!Array.isArray(out.guests)){showStatus(out.error||'Gagal masuk.',true);toast(out.error||'Gagal masuk.');return null}
+ try{sessionStorage.setItem(key+'.session',secret)}catch{}
+ $('access').value='';$('login').hidden=true;$('connected').hidden=$('workspace').hidden=false
+ if(!auto||JSON.stringify(data.guests)!==JSON.stringify(out.guests)){data.guests=out.guests;render();legacyCount()}
+ if(out.error){showStatus(out.error,true);toast(out.error);return null}
+ showStatus('Tersinkron · '+new Date().toLocaleTimeString('id-ID'))
+ return out
+ }catch{
+ const msg='Sinkronisasi belum terkonfirmasi. Tekan Perbarui sebelum mencoba lagi.'
+ showStatus(msg,true);if(!auto)toast(msg);return null
+ }finally{
+ clearTimeout(timer);busy=false
+ $('login').inert=$('workspace').inert=$('editForm').inert=$('logout').disabled=$('refresh').disabled=$('merge').disabled=false
+ }
+}
+$('login').onsubmit=e=>{e.preventDefault();secret=$('access').value.trim();sync()}
+$('refresh').onclick=()=>sync()
+$('logout').onclick=()=>{epoch++;secret='';try{sessionStorage.removeItem(key+'.session')}catch{}location.reload()}
+$('merge').onclick=async()=>{
+ const guests=legacyCount()
+ if(confirm('Gabungkan '+guests.length+' tamu dari perangkat ini ke daftar bersama?')){
+ const out=await sync('add',{guests});if(out)toast(out.added+' tamu ditambahkan')
+ }
+}
+function poll(){if(!$('workspace').hidden&&!document.hidden&&!busy&&!$('edit').open&&!$('preview').open)sync('read',{},true)}
+document.addEventListener('visibilitychange',poll)
+setInterval(poll,30000)
 function toast(msg){clearTimeout(timeout);$('toast').textContent=msg;timeout=setTimeout(()=>$('toast').textContent='',3000)}
 function invitation(g){const url=new URL('../',location.href);url.searchParams.set('to',g.name);return url.href}
 function message(g){return data.message.replace(/\[Nama Tamu\]|\[Link Undangan\]/g,t=>t==='[Nama Tamu]'?g.name:invitation(g))}
@@ -133,10 +207,10 @@ function render(){
  q('b').textContent=g.name;q('small').textContent=g.phone?'+'+g.phone:''
  q('a').href='https://wa.me/'+g.phone+'?text='+encodeURIComponent(message(g))
  q('input').checked=g.sent;q('label').classList.toggle('chosen',g.sent)
- q('input').onchange=e=>{g.sent=e.target.checked;save();render()}
+ q('input').onchange=e=>{const sent=e.target.checked;e.target.checked=g.sent;sync('edit',{uid:g.uid,v:g.v,g:{...g,sent}})}
  q('.copy').onclick=()=>copy(message(g));q('.link').onclick=()=>copy(invitation(g))
  q('.view').onclick=()=>{$('sample').textContent=message(g);$('check').href=invitation(g);$('preview').showModal()}
- q('.delete').onclick=()=>{if(confirm('Hapus '+g.name+' dari daftar?')){data.guests.splice(data.guests.indexOf(g),1);save();render()}}
+ q('.delete').onclick=()=>{if(confirm('Hapus '+g.name+' dari daftar?')){sync('delete',{uid:g.uid,v:g.v})}}
  q('.edit').onclick=()=>{editing=g;$('newName').value=g.name;$('newPhone').value=g.phone;$('editErr').textContent='';$('edit').showModal()}
  $('list').append(item)
  }
@@ -146,7 +220,7 @@ $('names').oninput=()=>{
  $('phone').hidden=batch;$('batch').hidden=!batch
 }
 function allGuests(){page=0;$('search').value='';$('filter').value='';save();render()}
-$('add').onsubmit=e=>{
+$('add').onsubmit=async e=>{
  e.preventDefault()
  const rows=$('names').value.trim().split(/\r?\n/).filter(s=>s.trim()),known=new Set(data.guests.map(id))
  let added=[],dups=0,bad=[]
@@ -159,17 +233,21 @@ $('add').onsubmit=e=>{
  known.add(id(g));added.push(g)
  }catch{bad.push(line)}
  }
- data.guests=added.concat(data.guests)
+ if(added.length){
+ const out=await sync('add',{guests:added})
+ if(!out)return
+ dups+=added.length-out.added;added.length=out.added
+ }
  $('names').value=bad.join('\n');if(!bad.length||rows.length>1)$('phone').value=''
  $('names').oninput();allGuests()
  $('report').textContent=added.length+' ditambahkan · '+dups+' duplikat dilewati.'+(bad.length?' Periksa '+bad.length+' baris tersisa. Nama maksimal 90 karakter, nomor 8–15 digit.':'')
 }
-$('editForm').onsubmit=e=>{
+$('editForm').onsubmit=async e=>{
  e.preventDefault()
  try{let g=parse($('newName').value,$('newPhone').value)
  if(data.guests.some(x=>x!==editing&&id(x)===id(g)))throw Error('Tamu sudah ada.')
- if(g.phone!==editing.phone)editing.sent=false
- editing.name=g.name;editing.phone=g.phone;$('edit').close();save();render()
+ const out=await sync('edit',{uid:editing.uid,v:editing.v,g:{...g,sent:g.phone===editing.phone&&editing.sent}})
+ if(out)$('edit').close();else $('editErr').textContent=$('status').textContent+' Tutup lalu buka kembali.'
  }catch(error){$('editErr').textContent=error.message}
 }
 $('cancel').onclick=()=>$('edit').close();$('close').onclick=()=>$('preview').close()
@@ -191,12 +269,12 @@ $('file').onchange=async e=>{
  if(file.size>5000000)throw Error()
  const imported=validate(JSON.parse(await file.text()))
  if(!confirm('Gabungkan '+imported.guests.length+' tamu dan gunakan template dari file?'))return
- const map=new Map(data.guests.map(g=>[id(g),g]))
- for(let g of imported.guests){if(map.has(id(g)))map.get(id(g)).sent||=g.sent;else map.set(id(g),g)}
- data.guests=Array.from(map.values());data.message=$('template').value=imported.message;allGuests();toast('Cadangan digabungkan')
+ if(!await sync('add',{guests:imported.guests}))return
+ data.message=$('template').value=imported.message;allGuests();toast('Cadangan digabungkan')
  }catch{toast('File cadangan tidak valid.')}finally{e.target.value=''}
 }
 render()
+if(secret)sync()
 </script></body></html>
 
 <!-- Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
